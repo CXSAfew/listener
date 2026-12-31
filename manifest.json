@@ -1,0 +1,19 @@
+{
+  "name": "富民积存金账本",
+  "short_name": "积存金账本",
+  "description": "富民银行积存金低价先出持仓统计、盈利试算与周期复盘工具",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0F131A",
+  "theme_color": "#B45309",
+  "orientation": "portrait",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

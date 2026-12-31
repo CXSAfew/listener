@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <meta name="theme-color" content="#141821">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="积存金账本">
+  <meta name="format-detection" content="telephone=no">
+  <title>富民积存金账本 · 低价先出</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-title-wrap">
+        <div class="brand-mark" aria-hidden="true">Au</div>
+        <div>
+          <h1 class="app-title">富民积存金账本</h1>
+          <p class="app-subtitle" id="header-phase-label">阶段 #2 · 低价先出</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-chip" id="btn-open-sms" aria-label="导入富民短信">
+          <span aria-hidden="true">短信导入</span>
+        </button>
+        <button type="button" class="btn-icon-primary" id="btn-open-add" aria-label="手动记一笔">
+          <span aria-hidden="true">+</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Live Reference Price Bar -->
+    <section class="price-bar" aria-label="当前参考赎回价">
+      <div class="price-bar-top">
+        <div class="price-label-group">
+          <span class="price-dot" aria-hidden="true"></span>
+          <span class="price-label">当前赎回参考价 (元/g)</span>
+        </div>
+        <span class="price-fee-tag" id="price-fee-badge">卖出费 ¥2.00/g</span>
+      </div>
+      <div class="price-controls">
+        <button type="button" class="step-btn" data-step="-1" aria-label="金价减1元">-1</button>
+        <button type="button" class="step-btn" data-step="-0.5" aria-label="金价减0.5元">-0.5</button>
+        <input
+          type="number"
+          id="current-price-input"
+          class="price-input"
+          inputmode="decimal"
+          step="0.01"
+          min="1"
+          max="99999"
+          aria-label="输入当前富民赎回金价"
+        >
+        <button type="button" class="step-btn" data-step="0.5" aria-label="金价加0.5元">+0.5</button>
+        <button type="button" class="step-btn" data-step="1" aria-label="金价加1元">+1</button>
+      </div>
+      <p class="price-updated" id="price-updated-text">默认示例金价，请填入富民 App 实时卖出价以精确试算</p>
+    </section>
+
+    <!-- Main Scrollable Content -->
+    <main class="main-content" id="main-content">
+      <!-- View 1: Overview / Positions -->
+      <section class="tab-panel" id="panel-positions" role="tabpanel" aria-labelledby="nav-positions">
+        <!-- Hero Summary Card -->
+        <div class="hero-card" id="hero-summary">
+          <div class="hero-row">
+            <div>
+              <p class="hero-label">当前持仓总克重</p>
+              <p class="hero-value"><span id="sum-grams">0.00</span> <small>g</small></p>
+            </div>
+            <div class="hero-right">
+              <p class="hero-label">扣费后总浮盈亏</p>
+              <p class="hero-pnl" id="sum-net-pnl">¥0.00</p>
+              <p class="hero-pnl-pct" id="sum-net-pnl-pct">0.00%</p>
+            </div>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="metric-item">
+              <span class="metric-label">持仓总成本</span>
+              <span class="metric-value" id="sum-cost">¥0.00</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">持仓均价</span>
+              <span class="metric-value" id="sum-avg-price">--</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">当前市值(扣费)</span>
+              <span class="metric-value" id="sum-market-value">¥0.00</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">综合保本价</span>
+              <span class="metric-value" id="sum-breakeven">--</span>
+            </div>
+          </div>
+
+          <!-- Profitable Portion Highlight -->
+          <div class="profit-strip" id="profit-strip">
+            <div class="profit-strip-info">
+              <span class="profit-strip-title">当前可盈利仓位</span>
+              <span class="profit-strip-sub" id="sum-profit-sub">按低价先出，扣除卖出手续费后</span>
+            </div>
+            <div class="profit-strip-right">
+              <div class="profit-strip-grams"><strong id="sum-profit-grams">0.00</strong> g</div>
+              <div class="profit-strip-amt" id="sum-profit-net">+¥0.00</div>
+            </div>
+          </div>
+          <div class="profit-progress-wrap" aria-label="盈利仓位占比">
+            <div class="profit-progress-track">
+              <div class="profit-progress-bar" id="profit-progress-bar"></div>
+            </div>
+            <div class="profit-progress-labels">
+              <span id="profit-ratio-label">盈利占比 0%</span>
+              <span id="underwater-ratio-label">待回本 0.00 g</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Breakdown Section -->
+        <div class="section-header">
+          <h2 class="section-title">持仓价位拆分</h2>
+          <div class="segmented" role="group" aria-label="拆分视图切换">
+            <button type="button" class="seg-btn active" id="view-exact-btn" aria-pressed="true">精确价位</button>
+            <button type="button" class="seg-btn" id="view-bucket-btn" aria-pressed="false">区间汇总</button>
+          </div>
+        </div>
+
+        <div id="bucket-controls" class="bucket-controls" hidden>
+          <span class="bucket-label">区间跨度：</span>
+          <button type="button" class="pill-btn" data-bucket="2">每2元</button>
+          <button type="button" class="pill-btn active" data-bucket="5">每5元</button>
+          <button type="button" class="pill-btn" data-bucket="10">每10元</button>
+        </div>
+
+        <div id="lots-list" class="lots-list" aria-live="polite"></div>
+
+        <!-- Demo banner -->
+        <div class="demo-banner" id="demo-banner" hidden>
+          <span>当前展示的是<strong>演示数据</strong>（含 1 个已完结阶段 + 1 个进行中阶段）。</span>
+          <button type="button" class="link-btn" id="btn-clear-demo">清空从零开始</button>
+        </div>
+      </section>
+
+      <!-- View 2: Simulator -->
+      <section class="tab-panel" id="panel-simulator" role="tabpanel" aria-labelledby="nav-simulator" hidden>
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">低价先出 · 卖出试算</h2>
+            <span class="tag-gold">优先出最低买入价</span>
+          </div>
+          <p class="card-desc">拖动或输入打算卖出的克重，系统实时预览会先划扣哪几档筹码、手续费及净盈利。</p>
+
+          <div class="sim-input-row">
+            <label for="sim-grams-input" class="sim-label">拟卖出克重 (g)</label>
+            <div class="sim-input-wrap">
+              <input
+                type="number"
+                id="sim-grams-input"
+                class="sim-num-input"
+                inputmode="decimal"
+                min="0"
+                step="0.01"
+                value="0"
+              >
+              <span class="sim-unit">g</span>
+            </div>
+          </div>
+          <input
+            type="range"
+            id="sim-grams-slider"
+            class="sim-slider"
+            min="0"
+            max="10"
+            step="0.01"
+            value="0"
+            aria-label="拖动选择卖出克重"
+          >
+          <div class="quick-btns">
+            <button type="button" class="pill-btn" id="sim-btn-profit">仅卖盈利</button>
+            <button type="button" class="pill-btn" data-sim-preset="2">2g</button>
+            <button type="button" class="pill-btn" data-sim-preset="5">5g</button>
+            <button type="button" class="pill-btn" data-sim-preset="10">10g</button>
+            <button type="button" class="pill-btn" id="sim-btn-all">全部清仓</button>
+          </div>
+
+          <div class="sim-result-grid">
+            <div class="sim-stat">
+              <span class="sim-stat-label">预计净盈利 (扣费)</span>
+              <strong class="sim-stat-value" id="sim-net-profit">¥0.00</strong>
+            </div>
+            <div class="sim-stat">
+              <span class="sim-stat-label">卖出手续费</span>
+              <strong class="sim-stat-value" id="sim-fee">¥0.00</strong>
+            </div>
+            <div class="sim-stat">
+              <span class="sim-stat-label">卖出金额(扣费前)</span>
+              <strong class="sim-stat-value" id="sim-gross-proceeds">¥0.00</strong>
+            </div>
+            <div class="sim-stat">
+              <span class="sim-stat-label">卖出后新均价</span>
+              <strong class="sim-stat-value" id="sim-post-avg">--</strong>
+            </div>
+          </div>
+
+          <div class="sim-cycle-alert" id="sim-cycle-alert" hidden>
+            本次卖出后剩余持仓为 <strong>0.00 g</strong>，将自动完结当前阶段并归档至「历史战绩」。
+          </div>
+
+          <button type="button" class="btn-primary btn-block" id="btn-execute-sim">按此试算记录真实卖出</button>
+        </div>
+
+        <div class="section-header">
+          <h2 class="section-title">扣减明细预览</h2>
+          <span class="section-sub" id="sim-consume-summary">请选择卖出克重</span>
+        </div>
+        <div id="sim-preview-list" class="lots-list"></div>
+      </section>
+
+      <!-- View 3: Records & Completed Phases -->
+      <section class="tab-panel" id="panel-history" role="tabpanel" aria-labelledby="nav-history" hidden>
+        <div class="segmented segmented-full" role="group" aria-label="记录视图切换">
+          <button type="button" class="seg-btn active" id="hist-tx-btn" aria-pressed="true">交易明细</button>
+          <button type="button" class="seg-btn" id="hist-phases-btn" aria-pressed="false">阶段战绩</button>
+        </div>
+
+        <div id="hist-tx-view">
+          <div class="section-header">
+            <h2 class="section-title">全部买卖记录</h2>
+            <span class="section-sub" id="tx-count-label">0 笔</span>
+          </div>
+          <div id="tx-list" class="tx-list"></div>
+        </div>
+
+        <div id="hist-phases-view" hidden>
+          <div class="section-header">
+            <h2 class="section-title">清仓完结阶段</h2>
+            <span class="section-sub" id="phase-total-pnl">累计已结算 ¥0.00</span>
+          </div>
+          <div id="phases-list" class="phases-list"></div>
+        </div>
+      </section>
+
+      <!-- View 4: Settings & iOS Shortcut -->
+      <section class="tab-panel" id="panel-settings" role="tabpanel" aria-labelledby="nav-settings" hidden>
+        <div class="card">
+          <h2 class="card-title">参数设置</h2>
+          <div class="setting-row">
+            <div>
+              <p class="setting-name">卖出手续费 (元/克)</p>
+              <p class="setting-desc">仅卖出时收取，影响保本价与净盈利计算</p>
+            </div>
+            <input type="number" id="setting-fee" class="setting-input" step="0.1" min="0" max="100" inputmode="decimal">
+          </div>
+          <div class="setting-row">
+            <div>
+              <p class="setting-name">涨跌配色习惯</p>
+              <p class="setting-desc">国内银行/证券默认红涨绿跌</p>
+            </div>
+            <select id="setting-color-mode" class="setting-select" aria-label="涨跌配色">
+              <option value="cn">红盈绿亏</option>
+              <option value="intl">绿盈红亏</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">iPhone 短信自动记账</h2>
+            <span class="tag-gold">免抓包</span>
+          </div>
+          <p class="card-desc">iOS 隐私机制禁止 App 直接读取收件箱，用系统自带「快捷指令 · 自动化」即可实现收到富民短信自动弹出入账确认。</p>
+          <ol class="guide-steps">
+            <li>打开 iPhone <strong>快捷指令</strong> → 底部 <strong>自动化</strong> → 右上角 <strong>+</strong>。</li>
+            <li>选择触发条件：<strong>信息</strong> → 信息包含填 <code>重庆富民银行</code> → 勾选<strong>立即运行</strong>。</li>
+            <li>添加操作：<strong>URL 编码</strong>（输入选「快捷指令输入」里的信息内容）。</li>
+            <li>添加操作：<strong>打开 URL</strong>，填入下方地址模板（末尾接编码后的变量）：</li>
+          </ol>
+          <div class="url-copy-box">
+            <code id="shortcut-url-template"></code>
+            <button type="button" class="pill-btn" id="btn-copy-shortcut">复制</button>
+          </div>
+          <p class="guide-note">提示：如果你把本页面托管在固定网址（HTTPS）上并添加到主屏幕，上面模板会自动变成你的专属网址。</p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">数据备份与管理</h2>
+          <p class="card-desc">所有数据仅保存在你手机本地浏览器中，不上传任何服务器。</p>
+          <div class="btn-grid">
+            <button type="button" class="btn-secondary" id="btn-export-json">导出 JSON 备份</button>
+            <button type="button" class="btn-secondary" id="btn-import-json">恢复 JSON 备份</button>
+            <button type="button" class="btn-secondary" id="btn-export-csv">导出 CSV 表格</button>
+            <button type="button" class="btn-secondary" id="btn-load-demo">恢复演示数据</button>
+          </div>
+          <input type="file" id="import-file-input" accept=".json,application/json" hidden>
+          <button type="button" class="btn-danger-outline btn-block" id="btn-clear-all">清空全部数据</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="主导航">
+      <button type="button" class="nav-btn active" id="nav-positions" data-tab="positions" aria-current="page">
+        <span class="nav-icon" id="icon-positions" aria-hidden="true"></span>
+        <span>持仓</span>
+      </button>
+      <button type="button" class="nav-btn" id="nav-simulator" data-tab="simulator">
+        <span class="nav-icon" id="icon-simulator" aria-hidden="true"></span>
+        <span>试算</span>
+      </button>
+      <button type="button" class="nav-btn" id="nav-history" data-tab="history">
+        <span class="nav-icon" id="icon-history" aria-hidden="true"></span>
+        <span>记录</span>
+      </button>
+      <button type="button" class="nav-btn" id="nav-settings" data-tab="settings">
+        <span class="nav-icon" id="icon-settings" aria-hidden="true"></span>
+        <span>我的</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Modal: Add / Edit Transaction -->
+  <dialog id="tx-dialog" class="modal-dialog" closedby="any" aria-labelledby="tx-dialog-title">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <h2 id="tx-dialog-title" class="modal-title">记一笔交易</h2>
+        <button type="button" class="modal-close" id="tx-dialog-close" aria-label="关闭">×</button>
+      </div>
+      <form id="tx-form" class="modal-form">
+        <input type="hidden" id="tx-edit-id">
+        <div class="type-toggle" role="group" aria-label="交易类型">
+          <button type="button" class="type-btn active-buy" id="tx-type-buy" data-tx-type="buy" aria-pressed="true">买入</button>
+          <button type="button" class="type-btn" id="tx-type-sell" data-tx-type="sell" aria-pressed="false">卖出 (低价先出)</button>
+        </div>
+
+        <label class="field">
+          <span>成交单价 (元/克)</span>
+          <input type="number" id="tx-price" step="0.01" min="0.01" inputmode="decimal" required placeholder="例如 754.79">
+        </label>
+
+        <label class="field">
+          <span>克重 (g)</span>
+          <input type="number" id="tx-grams" step="0.01" min="0.01" inputmode="decimal" required placeholder="例如 5.00">
+        </label>
+
+        <label class="field" id="tx-fee-field">
+          <span>手续费 (元/克，仅卖出)</span>
+          <input type="number" id="tx-fee" step="0.01" min="0" inputmode="decimal" value="0">
+        </label>
+
+        <label class="field">
+          <span>成交时间</span>
+          <input type="datetime-local" id="tx-time" required>
+        </label>
+
+        <label class="field">
+          <span>备注 (可选)</span>
+          <input type="text" id="tx-note" maxlength="60" placeholder="例如：定投 / 逢高减仓">
+        </label>
+
+        <div class="tx-calc-preview" id="tx-calc-preview">成交金额：¥0.00</div>
+        <p class="form-error" id="tx-form-error" role="alert" hidden></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="tx-cancel-btn">取消</button>
+          <button type="submit" class="btn-primary" id="tx-submit-btn">保存记录</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Modal: SMS Smart Import -->
+  <dialog id="sms-dialog" class="modal-dialog" closedby="any" aria-labelledby="sms-dialog-title">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <h2 id="sms-dialog-title" class="modal-title">富民短信智能导入</h2>
+        <button type="button" class="modal-close" id="sms-dialog-close" aria-label="关闭">×</button>
+      </div>
+      <p class="card-desc">直接粘贴一条或多条富民银行动账短信（支持空格或换行分隔），自动识别并去重。</p>
+      <textarea
+        id="sms-textarea"
+        class="sms-textarea"
+        rows="4"
+        placeholder="示例：【重庆富民银行】您的账户7007于12-31 09:05以754.79元/克买入黄金5.00克，合计3773.95元，可用余额1663.38元"
+      ></textarea>
+      <div class="sms-toolbar">
+        <button type="button" class="pill-btn" id="btn-sms-fill-sample">填入示例短信</button>
+        <button type="button" class="pill-btn" id="btn-sms-clear">清空</button>
+      </div>
+      <div id="sms-parse-result" class="sms-parse-result"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="sms-cancel-btn">取消</button>
+        <button type="button" class="btn-primary" id="sms-confirm-btn" disabled>确认导入</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: Generic Confirmation -->
+  <dialog id="confirm-dialog" class="modal-dialog" aria-labelledby="confirm-dialog-title">
+    <div class="modal-inner">
+      <h2 id="confirm-dialog-title" class="modal-title">确认操作</h2>
+      <p id="confirm-dialog-message" class="card-desc"></p>
+      <form method="dialog" class="modal-actions">
+        <button type="submit" value="cancel" class="btn-secondary" autofocus>取消</button>
+        <button type="submit" value="confirm" class="btn-danger" id="confirm-ok-btn">确认</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
